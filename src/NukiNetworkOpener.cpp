@@ -59,6 +59,7 @@ void NukiNetworkOpener::initialize()
 
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_keypad_fingerprint_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_lock_log_rolling, "");
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_auth_action, "--");
@@ -91,6 +92,7 @@ void NukiNetworkOpener::initialize()
         _network->removeTopic(_mqttPath, mqtt_topic_battery_keypad_critical);
         _network->removeTopic(_mqttPath, mqtt_topic_keypad_info_json);
         _network->removeTopic(_mqttPath, mqtt_topic_keypad_config_json);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_fingerprints_json);
     }
 
     if(!_preferences->getBool(preference_conf_info_enabled, true))
@@ -124,6 +126,7 @@ void NukiNetworkOpener::initialize()
         _network->subscribe(_mqttPath, mqtt_topic_query_keypad);
         _network->subscribe(_mqttPath, mqtt_topic_keypad_json_action);
         _network->subscribe(_mqttPath, mqtt_topic_keypad_config_action);
+        _network->subscribe(_mqttPath, mqtt_topic_keypad_fingerprint_action);
     }
 
     if(_preferences->getBool(preference_timecontrol_control_enabled, false))
@@ -322,6 +325,21 @@ void NukiNetworkOpener::onMqttDataReceived(const char* topic, byte* payload, con
         }
 
         _nukiPublisher->publishString(mqtt_topic_config_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_keypad_fingerprint_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_fingerprintActionReceivedCallback != NULL)
+        {
+            _fingerprintActionReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -839,6 +857,28 @@ void NukiNetworkOpener::publishKeypadConfigCommandResult(const char* result)
 void NukiNetworkOpener::setKeypadConfigReceivedCallback(void (*keypadConfigReceivedCallback)(const char*))
 {
     _keypadConfigReceivedCallback = keypadConfigReceivedCallback;
+}
+
+void NukiNetworkOpener::publishFingerprints(const std::list<Nuki::FingerprintEntry>& entries)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& entry : entries)
+    {
+        NukiJson::fingerprintEntry(entry, list.add<JsonObject>());
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_fingerprints_json, _buffer, true);
+}
+
+void NukiNetworkOpener::publishFingerprintCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_command_result, result, true);
+}
+
+void NukiNetworkOpener::setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char*))
+{
+    _fingerprintActionReceivedCallback = fingerprintActionReceivedCallback;
 }
 
 void NukiNetworkOpener::publishBatteryReport(const NukiOpener::BatteryReport& batteryReport)

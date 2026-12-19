@@ -1,4 +1,5 @@
 #include "NukiOpenerWrapper.h"
+#include "NukiJson.h"
 #include "UpdateRequest.h"
 #include "PreferencesKeys.h"
 #include "MqttTopics.h"
@@ -39,6 +40,7 @@ NukiOpenerWrapper::NukiOpenerWrapper(const std::string& deviceName, NukiDeviceId
     network->setKeypadCommandReceivedCallback(nukiOpenerInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiOpenerInst->onKeypadJsonCommandReceivedCallback);
     network->setKeypadConfigReceivedCallback(nukiOpenerInst->onKeypadConfigReceivedCallback);
+    network->setFingerprintActionReceivedCallback(nukiOpenerInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiOpenerInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiOpenerInst->onAuthCommandReceivedCallback);
 
@@ -353,6 +355,15 @@ void NukiOpenerWrapper::checkQueries(const int64_t& ts, const uint8_t& queryComm
     {
         applyKeypadConfig();
     }
+    if(_hasPendingFingerprintAction)
+    {
+        applyFingerprintAction();
+    }
+    if(_waitFingerprintUpdateTs != 0 && ts > _waitFingerprintUpdateTs)
+    {
+        _waitFingerprintUpdateTs = 0;
+        updateFingerprints(true);
+    }
     if(_waitAuthLogUpdateTs != 0 && ts > _waitAuthLogUpdateTs)
     {
         _waitAuthLogUpdateTs = 0;
@@ -409,6 +420,7 @@ void NukiOpenerWrapper::checkQueries(const int64_t& ts, const uint8_t& queryComm
         {
             _nextKeypadUpdateTs = ts + _intervalKeypad * 1000;
             updateKeypad(false);
+            updateFingerprints(false);
         }
     }
 }
@@ -827,6 +839,99 @@ void NukiOpenerWrapper::applyKeypadConfig()
     if(result == Nuki::CmdResult::Success)
     {
         updateKeypadConfig();
+    }
+    postponeBleWatchdog();
+}
+
+void NukiOpenerWrapper::updateFingerprints(bool retrieved)
+{
+    if(!retrieved)
+    {
+        // The entries arrive after the command; read the list a moment later.
+        Nuki::CmdResult result = _nukiOpener.retrieveFingerprintEntries();
+        Log->print("Querying opener fingerprints: ");
+        NukiOpenerHelper::printCommandResult(result);
+        if(result == Nuki::CmdResult::Success)
+        {
+            _waitFingerprintUpdateTs = espMillis() + 5000;
+        }
+        postponeBleWatchdog();
+        return;
+    }
+
+    std::list<Nuki::FingerprintEntry> entries;
+    _nukiOpener.getFingerprintEntries(&entries);
+    Log->print("Opener fingerprints: ");
+    Log->println(entries.size());
+    _network->publishFingerprints(entries);
+}
+
+void NukiOpenerWrapper::onFingerprintActionReceivedCallback(const char* value)
+{
+    nukiOpenerInst->_hasPendingFingerprintAction = false;
+    strlcpy(nukiOpenerInst->_pendingFingerprintAction, value, sizeof(nukiOpenerInst->_pendingFingerprintAction));
+    nukiOpenerInst->_hasPendingFingerprintAction = true;
+}
+
+void NukiOpenerWrapper::applyFingerprintAction()
+{
+    char value[sizeof(_pendingFingerprintAction)];
+    strlcpy(value, _pendingFingerprintAction, sizeof(value));
+    _hasPendingFingerprintAction = false;
+
+    if(!_preferences->getBool(preference_keypad_control_enabled, false))
+    {
+        _network->publishFingerprintCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishFingerprintCommandResult("invalidJson");
+        return;
+    }
+    const char* action = json["action"] | "";
+    uint8_t id[32];
+    if(!NukiJson::fingerprintIdFromHex(json["fingerprintId"] | "", id))
+    {
+        _network->publishFingerprintCommandResult("noValidFingerprintIdSet");
+        return;
+    }
+
+    Nuki::CmdResult result = (Nuki::CmdResult)-1;
+    if(strcmp(action, "delete") == 0)
+    {
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiOpener.deleteFingerprintEntry(id);
+        });
+    }
+    else if(strcmp(action, "update") == 0)
+    {
+        const char* name = json["name"] | "";
+        if(name[0] == 0 || strlen(name) > 20)
+        {
+            _network->publishFingerprintCommandResult("noValidNameSet");
+            return;
+        }
+        uint8_t padded[20] = {0};
+        memcpy(padded, name, strlen(name));
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiOpener.updateFingerprintEntry(id, padded);
+        });
+    }
+    else
+    {
+        _network->publishFingerprintCommandResult("invalidAction");
+        return;
+    }
+    Log->printf("Fingerprint %s on opener: ", action);
+    NukiOpenerHelper::printCommandResult(result);
+    _network->publishFingerprintCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateFingerprints(false);
     }
     postponeBleWatchdog();
 }

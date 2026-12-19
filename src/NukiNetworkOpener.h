@@ -33,6 +33,8 @@ public:
     void publishKeypadInfo(const Nuki::AccessoryInfo& info);
     void publishKeypadConfig(const Nuki::Keypad2Config& config);
     void publishKeypadConfigCommandResult(const char* result);
+    void publishFingerprints(const std::list<Nuki::FingerprintEntry>& entries);
+    void publishFingerprintCommandResult(const char* result);
     void publishConfig(const NukiOpener::Config& config);
     void publishAdvancedConfig(const NukiOpener::AdvancedConfig& config);
     void publishRssi(const int& rssi);
@@ -53,6 +55,7 @@ public:
     void setKeypadCommandReceivedCallback(void (*keypadCommandReceivedReceivedCallback)(const char* command, const uint& id, const String& name, const String& code, const int& enabled));
     void setKeypadJsonCommandReceivedCallback(void (*keypadJsonCommandReceivedReceivedCallback)(const char* value));
     void setKeypadConfigReceivedCallback(void (*keypadConfigReceivedCallback)(const char* value));
+    void setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char* value));
     void setTimeControlCommandReceivedCallback(void (*timeControlCommandReceivedReceivedCallback)(const char* value));
     void setAuthCommandReceivedCallback(void (*authCommandReceivedReceivedCallback)(const char* value));
     void onMqttDataReceived(const char* topic, byte* payload, const unsigned int length) override;
@@ -103,6 +106,7 @@ private:
     void (*_keypadCommandReceivedReceivedCallback)(const char* command, const uint& id, const String& name, const String& code, const int& enabled) = nullptr;
     void (*_keypadJsonCommandReceivedReceivedCallback)(const char* value) = nullptr;
     void (*_keypadConfigReceivedCallback)(const char* value) = nullptr;
+    void (*_fingerprintActionReceivedCallback)(const char* value) = nullptr;
     void (*_timeControlCommandReceivedReceivedCallback)(const char* value) = nullptr;
     void (*_authCommandReceivedReceivedCallback)(const char* value) = nullptr;
 };
