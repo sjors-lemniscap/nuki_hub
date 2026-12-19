@@ -605,6 +605,12 @@ static const char* const soundOptions[] = {"No Sound", "Sound 1", "Sound 2", "So
 
 static const HassEntity lockEntities[] =
 {
+    {"sensor", "lock_action_count", "Lock actions", mqtt_topic_statistics_general_json, "", "total_increasing", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}, {"val_tpl", "{{value_json.lockActionCount}}"}}},
+    {"sensor", "unlatch_count", "Unlatch actions", mqtt_topic_statistics_general_json, "", "total_increasing", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}, {"val_tpl", "{{value_json.unlatchCount}}"}}},
+    {"sensor", "unexpected_reboots", "Unexpected reboots", mqtt_topic_statistics_general_json, "", "total_increasing", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:restart-alert"}, {"val_tpl", "{{value_json.unexpectedReboots}}"}}},
+    {"sensor", "last_reboot", "Last reboot", mqtt_topic_statistics_general_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:restart"}, {"val_tpl", "{{value_json.lastReboot}}"}}},
+    {"sensor", "daily_lock_actions", "Lock actions (latest day)", mqtt_topic_statistics_daily_json, "", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:calendar-today"}, {"val_tpl", "{{value_json[0].successfulLockActions}}"}}},
+    {"sensor", "daily_average_temperature", "Average temperature (latest day)", mqtt_topic_statistics_daily_json, "temperature", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"unit_of_meas", "°C"}, {"val_tpl", "{{value_json[0].avgTemperature}}"}}},
     {"switch", "builtin_wifi", "Built-in Wi-Fi", mqtt_topic_builtin_wifi_json, "", "", "config", mqtt_topic_builtin_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:wifi"}, {"pl_on", "{ \"action\": \"setWifi\", \"enabled\": 1 }"}, {"pl_off", "{ \"action\": \"setWifi\", \"enabled\": 0 }"}, {"val_tpl", "{{value_json.enabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"switch", "builtin_mqtt", "Built-in MQTT", mqtt_topic_builtin_mqtt_json, "", "", "config", mqtt_topic_builtin_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:lan-connect"}, {"pl_on", "{ \"action\": \"setMqtt\", \"enabled\": 1 }"}, {"pl_off", "{ \"action\": \"setMqtt\", \"enabled\": 0 }"}, {"val_tpl", "{{value_json.enabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"sensor", "builtin_mqtt_host", "Built-in MQTT broker", mqtt_topic_builtin_mqtt_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:server-network"}, {"val_tpl", "{{value_json.hostName}}"}}},
@@ -759,6 +765,7 @@ static const HassEntity keypadEntities[] =
     {"sensor", "keypad_temperature", "Keypad temperature", mqtt_topic_keypad_info_json, "temperature", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "°C"}, {"val_tpl", "{{value_json.temperature}}"}}},
     {"sensor", "keypad_firmware_version", "Keypad firmware version", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}, {"val_tpl", "{{value_json.firmwareVersion}}"}}},
     {"sensor", "keypad_last_report", "Keypad last report", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:clock-outline"}, {"val_tpl", "{{value_json.lastUpdate}}"}}},
+    {"sensor", "keypad_fingerprints", "Keypad fingerprints", mqtt_topic_keypad_fingerprints_json, "", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:fingerprint"}, {"val_tpl", "{{value_json | length}}"}}},
     {"number", "keypad_led_brightness", "Keypad LED brightness", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:brightness-6"}, {"cmd_tpl", "{ \"ledBrightness\": {{ value }} }"}, {"val_tpl", "{{value_json.ledBrightness}}"}, {"min", "0"}, {"max", "5"}}},
     {"number", "keypad_battery_type", "Keypad battery type", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:battery-sync"}, {"cmd_tpl", "{ \"batteryType\": {{ value }} }"}, {"val_tpl", "{{value_json.batteryType}}"}, {"min", "0"}, {"max", "2"}}},
     {"number", "keypad_button_mode", "Keypad button mode", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:gesture-tap-button"}, {"cmd_tpl", "{ \"buttonMode\": {{ value }} }"}, {"val_tpl", "{{value_json.buttonMode}}"}, {"min", "0"}, {"max", "1"}}},
@@ -984,6 +991,7 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_report", uidString);
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_theft_detection", uidString);
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_error", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_fingerprints", uidString);
         removeHASSConfigTopic((char*)"number", (char*)"keypad_led_brightness", uidString);
         removeHASSConfigTopic((char*)"number", (char*)"keypad_battery_type", uidString);
         removeHASSConfigTopic((char*)"number", (char*)"keypad_button_mode", uidString);
