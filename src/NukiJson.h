@@ -15,6 +15,13 @@ inline void timeOfDay(char* out, int hour, int minute)
     snprintf(out, 6, "%02d:%02d", hour, minute);
 }
 
+// "YYYY-MM-DD hh:mm:ss" of an activity log entry.
+template<typename TLog>
+void logTime(char* out, const TLog& log)
+{
+    dateTime(out, log.timeStampYear, log.timeStampMonth, log.timeStampDay, log.timeStampHour, log.timeStampMinute, log.timeStampSecond);
+}
+
 template<size_t N>
 void setName(JsonVariant json, const char* key, const unsigned char (&name)[N])
 {
