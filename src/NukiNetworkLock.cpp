@@ -66,6 +66,8 @@ void NukiNetworkLock::initialize()
     _network->subscribe(_mqttPath, mqtt_topic_query_lockstate);
     _network->subscribe(_mqttPath, mqtt_topic_connection_hold);
     _network->subscribe(_mqttPath, mqtt_topic_query_battery);
+    _network->initTopic(_mqttPath, mqtt_topic_lock_log_enabled_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_lock_log_enabled_action);
 
     _network->initTopic(_mqttPath, mqtt_topic_doorsensorOverride, "--");
     _network->subscribe(_mqttPath, mqtt_topic_doorsensorOverride);
@@ -435,6 +437,21 @@ void NukiNetworkLock::onMqttDataReceived(const char* topic, byte* payload, const
         }
 
         _nukiPublisher->publishString(mqtt_topic_door_sensor_config_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_lock_log_enabled_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_logEnabledReceivedCallback != NULL)
+        {
+            _logEnabledReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_lock_log_enabled_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -1056,6 +1073,16 @@ void NukiNetworkLock::publishDoorSensorConfigCommandResult(const char* result)
 void NukiNetworkLock::setDoorSensorConfigReceivedCallback(void (*doorSensorConfigReceivedCallback)(const char*))
 {
     _doorSensorConfigReceivedCallback = doorSensorConfigReceivedCallback;
+}
+
+void NukiNetworkLock::publishLogEnabled(bool enabled)
+{
+    _nukiPublisher->publishInt(mqtt_topic_lock_log_enabled, enabled ? 1 : 0, true);
+}
+
+void NukiNetworkLock::setLogEnabledReceivedCallback(void (*logEnabledReceivedCallback)(const char*))
+{
+    _logEnabledReceivedCallback = logEnabledReceivedCallback;
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

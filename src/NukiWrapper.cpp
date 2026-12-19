@@ -47,6 +47,7 @@ NukiWrapper::NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, 
     network->setKeypadCommandReceivedCallback(nukiInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiInst->onKeypadJsonCommandReceivedCallback);
     network->setKeypadConfigReceivedCallback(nukiInst->onKeypadConfigReceivedCallback);
+    network->setLogEnabledReceivedCallback(nukiInst->onLogEnabledReceivedCallback);
     network->setDoorSensorConfigReceivedCallback(nukiInst->onDoorSensorConfigReceivedCallback);
     network->setFingerprintActionReceivedCallback(nukiInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiInst->onTimeControlCommandReceivedCallback);
@@ -446,6 +447,7 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock config based on timer or query");
         _nextConfigUpdateTs = ts + _intervalConfig * 1000;
         updateConfig();
+        updateLogEnabled();
         if(hasKeypad())
         {
             updateKeypadConfig();
@@ -470,6 +472,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hasPendingKeypadConfig)
     {
         applyKeypadConfig();
+    }
+    if(_pendingLogEnabled >= 0)
+    {
+        applyLogEnabled();
     }
     if(_hasPendingDoorSensorConfig)
     {
@@ -1157,6 +1163,58 @@ void NukiWrapper::applyDoorSensorConfig()
         updateDoorSensorConfig();
     }
     postponeBleWatchdog();
+}
+
+void NukiWrapper::updateLogEnabled()
+{
+    if(!isPinValid())
+    {
+        return;
+    }
+    bool enabled = false;
+    Nuki::CmdResult result = _nukiLock.requestLoggingEnabled(&enabled);
+    Log->print("Querying lock activity log state: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishLogEnabled(enabled);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onLogEnabledReceivedCallback(const char* value)
+{
+    if(strcmp(value, "1") == 0 || strcmp(value, "0") == 0)
+    {
+        nukiInst->_pendingLogEnabled = value[0] - '0';
+    }
+}
+
+void NukiWrapper::applyLogEnabled()
+{
+    bool enable = _pendingLogEnabled == 1;
+    _pendingLogEnabled = -1;
+
+    // Allowed once any of the device's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicLockConfigaclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        Log->println("Switching the activity log refused: config control is off");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.enableLogging(enable);
+    });
+    Log->print("Switching lock activity log: ");
+    NukiHelper::printCommandResult(result);
+    updateLogEnabled();
 }
 
 void NukiWrapper::updateConfig()

@@ -602,6 +602,8 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 
 ### Keypad
 
+- [lock/opener/]logEnabled: 1 when the device records its activity log, otherwise 0. Refreshed together with the device configuration.
+- [lock/opener/]logEnabledAction: Set to 1 or 0 to switch the device's activity log on or off. Allowed once at least one basic setting is enabled under "Nuki Lock/Opener Config Control".
 - [lock/opener/]info/lastFirmwareUpdateJson: The latest firmware update found in the activity log, as JSON: time and firmwareVersion. Retained.
 - lock/keypad/lastErrorJson: The latest keypad error found in the lock's activity log, as JSON: time, errorSource and completionStatus. Retained.
 - lock/keypad/lastTheftDetection: When the lock's activity log last recorded that the keypad was moved (keypad theft detection). Retained.
