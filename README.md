@@ -593,6 +593,7 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 ### Statistics
 
 - lock/statistics/generalJson: The lock's lifetime counters as JSON: firstCalibration, calibrationCount, lockActionCount, unlatchCount, lastReboot, lastCharge, initialBatteryVoltage (V), actionsDuringBatteryCycle and unexpectedReboots. Refreshed together with the device configuration. Locks that refuse the request are not asked again until Nuki Hub restarts.
+- lock/statistics/dailyJson: The lock's statistics of the last days (up to five) as a JSON list, one object per day: date, successful and erroneous lock and unlatch actions, average and maximum motor current, lowest battery start voltage (V), incoming and outgoing commands, minimum, maximum and average temperature, door sensor status changes, battery percentage range and idle, connection and action time. Refreshed together with the device configuration.
 
 ### Keypad
 

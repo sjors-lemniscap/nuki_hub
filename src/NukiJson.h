@@ -95,6 +95,37 @@ void generalStatistics(const TStats& stats, JsonVariant json)
     json["unexpectedReboots"] = stats.numUnexpectedReboots;
 }
 
+// One day of the lock's statistics. Voltages arrive in millivolts, currents in milliamperes.
+template<typename TStats>
+void dailyStatistics(const TStats& stats, JsonVariant json)
+{
+    char date[11];
+
+    snprintf(date, sizeof(date), "%04d-%02d-%02d", stats.dateYear, stats.dateMonth, stats.dateDay);
+    json["date"] = date;
+    json["successfulLockActions"] = stats.countSuccessfulLockActions;
+    json["erroneousLockActions"] = stats.countErroneousLockActions;
+    json["avgCurrentLock"] = stats.avgCurrentConsumptionLock;
+    json["maxCurrentLock"] = stats.maxCurrentConsumptionLock;
+    json["batteryMinStartVoltageLock"] = (float)stats.batteryMinStartVoltageLock / 1000.0;
+    json["successfulUnlatchActions"] = stats.countSuccessfulUnlatchActions;
+    json["erroneousUnlatchActions"] = stats.countErroneousUnlatchActions;
+    json["avgCurrentUnlatch"] = stats.avgCurrentConsumptionUnlatch;
+    json["maxCurrentUnlatch"] = stats.maxCurrentConsumptionUnlatch;
+    json["batteryMinStartVoltageUnlatch"] = (float)stats.batteryMinStartVoltageUnlatch / 1000.0;
+    json["incomingCommands"] = stats.incomingCommands;
+    json["outgoingCommands"] = stats.outgoingCommands;
+    json["maxTemperature"] = (int8_t)stats.maxTemperature;
+    json["minTemperature"] = (int8_t)stats.minTemperature;
+    json["avgTemperature"] = (int8_t)stats.avgTemperature;
+    json["doorSensorStatusChanges"] = stats.numDoorSensorStatusChanges;
+    json["maxBatteryPercentage"] = stats.maxBatteryPercentage;
+    json["minBatteryPercentage"] = stats.minBatteryPercentage;
+    json["idleTime"] = stats.idleTime;
+    json["connectionTime"] = stats.connectionTime;
+    json["actionTime"] = stats.actionTime;
+}
+
 // A fingerprint stored on a Keypad 2. Its id is 32 bytes, written as 64 hex digits.
 template<typename TEntry>
 void fingerprintEntry(const TEntry& entry, JsonVariant json)

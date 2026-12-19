@@ -453,6 +453,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         {
             updateGeneralStatistics();
         }
+        if(_dailyStatisticsSupported)
+        {
+            updateDailyStatistics(false);
+        }
         if(_isDebugging)
         {
             //updateDebug();
@@ -465,6 +469,11 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hasPendingFingerprintAction)
     {
         applyFingerprintAction();
+    }
+    if(_waitDailyStatisticsTs != 0 && ts > _waitDailyStatisticsTs)
+    {
+        _waitDailyStatisticsTs = 0;
+        updateDailyStatistics(true);
     }
     if(_waitFingerprintUpdateTs != 0 && ts > _waitFingerprintUpdateTs)
     {
@@ -989,6 +998,34 @@ void NukiWrapper::updateGeneralStatistics()
         _generalStatisticsSupported = false;
     }
     postponeBleWatchdog();
+}
+
+void NukiWrapper::updateDailyStatistics(bool retrieved)
+{
+    if(!retrieved)
+    {
+        // The records arrive after the command; read the list a moment later.
+        Nuki::CmdResult result = _nukiLock.retrieveDailyStatistics();
+        Log->print("Querying lock daily statistics: ");
+        NukiHelper::printCommandResult(result);
+        if(result == Nuki::CmdResult::Success)
+        {
+            _waitDailyStatisticsTs = espMillis() + 5000;
+        }
+        else if(result == Nuki::CmdResult::Failed || result == Nuki::CmdResult::Error)
+        {
+            _dailyStatisticsSupported = false;
+        }
+        postponeBleWatchdog();
+        return;
+    }
+
+    std::list<NukiLock::DailyStatistics> days;
+    _nukiLock.getDailyStatistics(&days);
+    if(!days.empty())
+    {
+        _network->publishDailyStatistics(days);
+    }
 }
 
 void NukiWrapper::updateConfig()
