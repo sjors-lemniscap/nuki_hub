@@ -38,6 +38,7 @@ public:
     void publishBatteryReport(const NukiLock::BatteryReport& batteryReport);
     void publishKeypadInfo(const Nuki::AccessoryInfo& info);
     void publishGeneralStatistics(const NukiLock::GeneralStatistics& stats);
+    void publishDailyStatistics(const std::list<NukiLock::DailyStatistics>& days);
     void publishKeypadConfig(const Nuki::Keypad2Config& config);
     void publishKeypadConfigCommandResult(const char* result);
     void publishFingerprints(const std::list<Nuki::FingerprintEntry>& entries);

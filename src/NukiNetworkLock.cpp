@@ -954,6 +954,18 @@ void NukiNetworkLock::publishGeneralStatistics(const NukiLock::GeneralStatistics
     _nukiPublisher->publishString(mqtt_topic_statistics_general_json, _buffer, true);
 }
 
+void NukiNetworkLock::publishDailyStatistics(const std::list<NukiLock::DailyStatistics>& days)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& day : days)
+    {
+        NukiJson::dailyStatistics(day, list.add<JsonObject>());
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_statistics_daily_json, _buffer, true);
+}
+
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)
 {
     if(!_disableNonJSON)
