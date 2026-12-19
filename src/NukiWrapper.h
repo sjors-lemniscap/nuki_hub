@@ -113,6 +113,7 @@ private:
     static void onKeypadCommandReceivedCallback(const char* command, const uint& id, const String& name, const String& code, const int& enabled);
     static void onKeypadJsonCommandReceivedCallback(const char* value);
     static void onKeypadConfigReceivedCallback(const char* value);
+    static void onBuiltinActionReceivedCallback(const char* value);
     static void onLogEnabledReceivedCallback(const char* value);
     static void onDoorSensorConfigReceivedCallback(const char* value);
     static void onFingerprintActionReceivedCallback(const char* value);
@@ -141,6 +142,9 @@ private:
     void updateLogEnabled();
     void applyLogEnabled();
     void updateGeneralStatistics();
+    void updateBuiltinNetwork();
+    void applyBuiltinAction();
+    void publishWifiScan();
     void updateDoorSensorConfig();
     void applyDoorSensorConfig();
     void updateDailyStatistics(bool retrieved);
@@ -222,6 +226,8 @@ private:
     std::atomic_bool _hasPendingKeypadConfig{false};
     // A request to switch the activity log: -1 none, 0 off, 1 on.
     std::atomic_int _pendingLogEnabled{-1};
+    char _pendingBuiltinAction[360] = {0};
+    std::atomic_bool _hasPendingBuiltinAction{false};
     char _pendingDoorSensorConfig[160] = {0};
     std::atomic_bool _hasPendingDoorSensorConfig{false};
     char _pendingFingerprintAction[200] = {0};
@@ -250,6 +256,9 @@ private:
     int64_t _waitFingerprintUpdateTs = 0;
     // Older locks refuse the statistics requests: after one refusal they are not asked again.
     bool _generalStatisticsSupported = true;
+    // Only locks with built-in Wi-Fi answer these; one refusal ends the asking until restart.
+    bool _builtinNetworkSupported = true;
+    int64_t _waitWifiScanTs = 0;
     bool _dailyStatisticsSupported = true;
     int64_t _waitDailyStatisticsTs = 0;
     int64_t _waitTimeControlUpdateTs = 0;

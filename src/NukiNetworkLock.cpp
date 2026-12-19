@@ -76,6 +76,8 @@ void NukiNetworkLock::initialize()
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_door_sensor_config_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_builtin_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_builtin_action);
     _network->subscribe(_mqttPath, mqtt_topic_door_sensor_config_action);
     _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_fingerprint_action, "--");
@@ -452,6 +454,22 @@ void NukiNetworkLock::onMqttDataReceived(const char* topic, byte* payload, const
         }
 
         _nukiPublisher->publishString(mqtt_topic_lock_log_enabled_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_builtin_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_builtinActionReceivedCallback != NULL)
+        {
+            _builtinActionReceivedCallback(data);
+        }
+
+        // Overwritten at once: the action may carry a password.
+        _nukiPublisher->publishString(mqtt_topic_builtin_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -1083,6 +1101,55 @@ void NukiNetworkLock::publishLogEnabled(bool enabled)
 void NukiNetworkLock::setLogEnabledReceivedCallback(void (*logEnabledReceivedCallback)(const char*))
 {
     _logEnabledReceivedCallback = logEnabledReceivedCallback;
+}
+
+void NukiNetworkLock::publishBuiltinWifi(const Nuki::WifiConfig& wifi)
+{
+    JsonDocument json;
+    json["enabled"] = wifi.wifiEnabled;
+    json["serverBridgeId"] = wifi.serverBridgeId;
+    json["expertSettings"] = wifi.wifiExpertSettings;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_wifi_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishBuiltinWifiScan(const std::list<Nuki::WifiScanEntry>& entries)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& entry : entries)
+    {
+        JsonObject network = list.add<JsonObject>();
+        NukiJson::setName(network, "ssid", entry.ssid);
+        network["type"] = entry.type;
+        network["signal"] = entry.signal;
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_wifi_scan_json, _buffer, true);
+}
+
+// Without the broker password: the lock does not send it with this read, and it is never published.
+void NukiNetworkLock::publishBuiltinMqtt(const Nuki::MqttConfig& mqtt)
+{
+    JsonDocument json;
+    json["enabled"] = mqtt.enabled;
+    NukiJson::setName(json, "hostName", mqtt.hostName);
+    NukiJson::setName(json, "userName", mqtt.userName);
+    json["secureConnection"] = mqtt.secureConnection;
+    json["autoDiscovery"] = mqtt.autoDiscovery;
+    json["lockingEnabled"] = mqtt.lockingEnabled;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_mqtt_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishBuiltinCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_builtin_command_result, result, true);
+}
+
+void NukiNetworkLock::setBuiltinActionReceivedCallback(void (*builtinActionReceivedCallback)(const char*))
+{
+    _builtinActionReceivedCallback = builtinActionReceivedCallback;
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

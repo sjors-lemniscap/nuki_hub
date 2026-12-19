@@ -590,6 +590,13 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - [lock/opener/]battery/basicJson: The current battery state (critical, charging, level and keypad critical) of the Nuki Lock/Opener as JSON data.
 - [lock/opener/]battery/advancedJson: : The current battery state (critical, batteryDrain, batteryVoltage, lockAction, startVoltage, lowestVoltage, lockDistance, startTemperature, maxTurnCurrent and batteryResistance) of the Nuki Lock/Opener as JSON data.
 
+### Built-in Wi-Fi and MQTT (locks with Wi-Fi)
+
+- lock/builtin/wifiJson: Whether the lock's own Wi-Fi is on, as JSON: enabled, serverBridgeId and expertSettings. Refreshed together with the device configuration. A lock that refuses the request is not asked again until Nuki Hub restarts.
+- lock/builtin/mqttJson: The settings of the lock's own MQTT client as JSON: enabled, hostName, userName, secureConnection, autoDiscovery and lockingEnabled. The broker password is never published.
+- lock/builtin/wifiScanJson: The networks the lock found in its last scan, as a JSON list: ssid, type and signal.
+- lock/builtin/action: Set to a JSON object with an action. `{ "action": "scanWifi" }` starts a scan. `{ "action": "setWifi", "enabled": 1 }` switches the lock's Wi-Fi. `{ "action": "connectWifi", "ssid": "...", "type": 3, "passphrase": "..." }` joins a network (type as reported by the scan). `{ "action": "setMqtt", ... }` takes any of enabled, hostName, userName, passphrase, secureConnection, autoDiscovery and lockingEnabled; what is left out keeps its value. Allowed once at least one basic lock setting is enabled under "Nuki Lock Config Control". The result is published to builtin/commandResult. Note that a passphrase sent this way passes through the MQTT broker in clear text; the topic is overwritten right after it is read.
+
 ### Door sensor
 
 - lock/doorSensor/configJson: The settings of the door sensor paired to the lock as JSON: enabled, doorAjarTimeout, doorAjarLoggingEnabled and doorStatusMismatchLoggingEnabled. Refreshed together with the device configuration.

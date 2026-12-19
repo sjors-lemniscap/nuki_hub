@@ -605,6 +605,10 @@ static const char* const soundOptions[] = {"No Sound", "Sound 1", "Sound 2", "So
 
 static const HassEntity lockEntities[] =
 {
+    {"switch", "builtin_wifi", "Built-in Wi-Fi", mqtt_topic_builtin_wifi_json, "", "", "config", mqtt_topic_builtin_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:wifi"}, {"pl_on", "{ \"action\": \"setWifi\", \"enabled\": 1 }"}, {"pl_off", "{ \"action\": \"setWifi\", \"enabled\": 0 }"}, {"val_tpl", "{{value_json.enabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"switch", "builtin_mqtt", "Built-in MQTT", mqtt_topic_builtin_mqtt_json, "", "", "config", mqtt_topic_builtin_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:lan-connect"}, {"pl_on", "{ \"action\": \"setMqtt\", \"enabled\": 1 }"}, {"pl_off", "{ \"action\": \"setMqtt\", \"enabled\": 0 }"}, {"val_tpl", "{{value_json.enabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"sensor", "builtin_mqtt_host", "Built-in MQTT broker", mqtt_topic_builtin_mqtt_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:server-network"}, {"val_tpl", "{{value_json.hostName}}"}}},
+    {"button", "builtin_wifi_scan", "Built-in Wi-Fi scan", nullptr, "", "", "diagnostic", mqtt_topic_builtin_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "{ \"action\": \"scanWifi\" }"}}},
     {"button", "unlatch", "Open", nullptr, "", "", "", mqtt_topic_lock_action, HassAcl::Action, 2, -1, 0, {{"en", "false"}, {"pl_prs", "unlatch"}}},
     {"button", "lockngo", "Lock 'n' Go", nullptr, "", "", "", mqtt_topic_lock_action, HassAcl::Action, 3, -1, 0, {{"en", "false"}, {"pl_prs", "lockNgo"}}},
     {"binary_sensor", "lock_n_go_active", "Lock 'n' Go active", mqtt_topic_lock_state, "running", "", "", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{1 if value == 'unlockedLnga' else 0}}"}}},
