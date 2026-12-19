@@ -449,6 +449,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         {
             updateKeypadConfig();
         }
+        if(_generalStatisticsSupported)
+        {
+            updateGeneralStatistics();
+        }
         if(_isDebugging)
         {
             //updateDebug();
@@ -965,6 +969,24 @@ void NukiWrapper::applyFingerprintAction()
     if(result == Nuki::CmdResult::Success)
     {
         updateFingerprints(false);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateGeneralStatistics()
+{
+    NukiLock::GeneralStatistics stats;
+    Nuki::CmdResult result = _nukiLock.requestGeneralStatistics(&stats);
+    Log->print("Querying lock general statistics: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishGeneralStatistics(stats);
+    }
+    else if(result == Nuki::CmdResult::Failed || result == Nuki::CmdResult::Error)
+    {
+        _generalStatisticsSupported = false;
     }
     postponeBleWatchdog();
 }

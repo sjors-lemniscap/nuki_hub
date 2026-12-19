@@ -74,6 +74,27 @@ void accessoryInfo(const TInfo& info, JsonVariant json)
     json["lastUpdate"] = dt;
 }
 
+// The lock's lifetime counters. Voltages arrive in millivolts.
+template<typename TStats>
+void generalStatistics(const TStats& stats, JsonVariant json)
+{
+    char dt[20];
+
+    json["version"] = stats.version;
+    snprintf(dt, sizeof(dt), "%04d-%02d-%02d", stats.firstCalibrationYear, stats.firstCalibrationMonth, stats.firstCalibrationDay);
+    json["firstCalibration"] = dt;
+    json["calibrationCount"] = stats.calibrationCount;
+    json["lockActionCount"] = stats.lockActionCount;
+    json["unlatchCount"] = stats.unlatchCount;
+    dateTime(dt, stats.lastRebootDateYear, stats.lastRebootDateMonth, stats.lastRebootDateDay, stats.lastRebootDateHour, stats.lastRebootDateMinute, stats.lastRebootDateSecond);
+    json["lastReboot"] = dt;
+    dateTime(dt, stats.lastChargeDateYear, stats.lastChargeDateMonth, stats.lastChargeDateDay, stats.lastChargeDateHour, stats.lastChargeDateMinute, stats.lastChargeDateSecond);
+    json["lastCharge"] = dt;
+    json["initialBatteryVoltage"] = (float)stats.initialBatteryVoltage / 1000.0;
+    json["actionsDuringBatteryCycle"] = stats.numActionsDuringBatteryCycle;
+    json["unexpectedReboots"] = stats.numUnexpectedReboots;
+}
+
 // A fingerprint stored on a Keypad 2. Its id is 32 bytes, written as 64 hex digits.
 template<typename TEntry>
 void fingerprintEntry(const TEntry& entry, JsonVariant json)

@@ -946,6 +946,14 @@ void NukiNetworkLock::setFingerprintActionReceivedCallback(void (*fingerprintAct
     _fingerprintActionReceivedCallback = fingerprintActionReceivedCallback;
 }
 
+void NukiNetworkLock::publishGeneralStatistics(const NukiLock::GeneralStatistics& stats)
+{
+    JsonDocument json;
+    NukiJson::generalStatistics(stats, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_statistics_general_json, _buffer, true);
+}
+
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)
 {
     if(!_disableNonJSON)

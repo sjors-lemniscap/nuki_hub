@@ -590,6 +590,10 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - [lock/opener/]battery/basicJson: The current battery state (critical, charging, level and keypad critical) of the Nuki Lock/Opener as JSON data.
 - [lock/opener/]battery/advancedJson: : The current battery state (critical, batteryDrain, batteryVoltage, lockAction, startVoltage, lowestVoltage, lockDistance, startTemperature, maxTurnCurrent and batteryResistance) of the Nuki Lock/Opener as JSON data.
 
+### Statistics
+
+- lock/statistics/generalJson: The lock's lifetime counters as JSON: firstCalibration, calibrationCount, lockActionCount, unlatchCount, lastReboot, lastCharge, initialBatteryVoltage (V), actionsDuringBatteryCycle and unexpectedReboots. Refreshed together with the device configuration. Locks that refuse the request are not asked again until Nuki Hub restarts.
+
 ### Keypad
 
 - [lock/opener/]keypad/infoJson: What the lock or opener last heard from a Keypad 2, as JSON: nukiId, type, firmwareVersion, hardwareRevision, batteryVoltage (V), temperature and lastUpdate. Refreshed together with the battery report. Not published for a Keypad 1 (the device refuses the request).
