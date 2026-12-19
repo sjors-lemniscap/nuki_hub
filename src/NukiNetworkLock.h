@@ -42,6 +42,7 @@ public:
     void publishDailyStatistics(const std::list<NukiLock::DailyStatistics>& days);
     void publishKeypadConfig(const Nuki::Keypad2Config& config);
     void publishKeypadConfigCommandResult(const char* result);
+    void publishLogEnabled(bool enabled);
     void publishDoorSensorConfig(const Nuki::DoorSensorConfig& config);
     void publishDoorSensorConfigCommandResult(const char* result);
     void publishFingerprints(const std::list<Nuki::FingerprintEntry>& entries);
@@ -71,6 +72,7 @@ public:
     void setKeypadCommandReceivedCallback(void (*keypadCommandReceivedReceivedCallback)(const char* command, const uint& id, const String& name, const String& code, const int& enabled));
     void setKeypadJsonCommandReceivedCallback(void (*keypadJsonCommandReceivedReceivedCallback)(const char* value));
     void setKeypadConfigReceivedCallback(void (*keypadConfigReceivedCallback)(const char* value));
+    void setLogEnabledReceivedCallback(void (*logEnabledReceivedCallback)(const char* value));
     void setDoorSensorConfigReceivedCallback(void (*doorSensorConfigReceivedCallback)(const char* value));
     void setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char* value));
     void setTimeControlCommandReceivedCallback(void (*timeControlCommandReceivedReceivedCallback)(const char* value));
@@ -130,6 +132,7 @@ private:
     void (*_keypadCommandReceivedReceivedCallback)(const char* command, const uint& id, const String& name, const String& code, const int& enabled) = nullptr;
     void (*_keypadJsonCommandReceivedReceivedCallback)(const char* value) = nullptr;
     void (*_keypadConfigReceivedCallback)(const char* value) = nullptr;
+    void (*_logEnabledReceivedCallback)(const char* value) = nullptr;
     void (*_doorSensorConfigReceivedCallback)(const char* value) = nullptr;
     void (*_fingerprintActionReceivedCallback)(const char* value) = nullptr;
     void (*_timeControlCommandReceivedReceivedCallback)(const char* value) = nullptr;

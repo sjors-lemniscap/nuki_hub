@@ -726,6 +726,7 @@ static const HassEntity hubIpEntity[] =
 static const HassEntity deviceEntities[] =
 {
     {"sensor", "firmware_version", "Firmware version", mqtt_topic_info_firmware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
+    {"switch", "activity_log_enabled", "Activity log enabled", mqtt_topic_lock_log_enabled, "", "", "config", mqtt_topic_lock_log_enabled_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:history"}, {"pl_on", "1"}, {"pl_off", "0"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"sensor", "last_firmware_update", "Last firmware update", mqtt_topic_info_last_firmware_update_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:update"}, {"val_tpl", "{{value_json.firmwareVersion}} ({{value_json.time}})"}}},
     {"sensor", "hardware_version", "Hardware version", mqtt_topic_info_hardware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
     {"binary_sensor", "battery_low", "Battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.critical}}"}}},
