@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "util/NukiConnectionHold.h"
 #include <functional>
 #include "NukiNetworkLock.h"
@@ -110,6 +112,7 @@ private:
     static void onConfigUpdateReceivedCallback(const char* value);
     static void onKeypadCommandReceivedCallback(const char* command, const uint& id, const String& name, const String& code, const int& enabled);
     static void onKeypadJsonCommandReceivedCallback(const char* value);
+    static void onKeypadConfigReceivedCallback(const char* value);
     static void onTimeControlCommandReceivedCallback(const char* value);
     static void onAuthCommandReceivedCallback(const char* value);
     static void IRAM_ATTR gpioActionCallback(const GpioAction& action, const int& pin);
@@ -132,6 +135,8 @@ private:
     bool updateKeyTurnerState();
     void updateBatteryState();
     void updateKeypadInfo();
+    void updateKeypadConfig();
+    void applyKeypadConfig();
     void updateConfig();
     void updateDebug();
     void updateAuthData(bool retrieved);
@@ -201,6 +206,9 @@ private:
     bool _forceDoorsensor = false;
     bool _forceKeypad = false;
     bool _keypadEnabled = false;
+    // A keypad settings change waiting for the device task: the text, and the flag set after it.
+    char _pendingKeypadConfig[160] = {0};
+    std::atomic_bool _hasPendingKeypadConfig{false};
     bool _forceId = false;
     bool _isUltra = false;
     bool _isDebugging = false;

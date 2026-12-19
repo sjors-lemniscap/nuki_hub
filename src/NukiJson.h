@@ -74,6 +74,26 @@ void accessoryInfo(const TInfo& info, JsonVariant json)
     json["lastUpdate"] = dt;
 }
 
+// The settings of a Keypad 2. The three NFC and theft fields are only there on firmware that sends them (255 = not sent).
+template<typename TConfig>
+void keypad2Config(const TConfig& config, JsonVariant json)
+{
+    json["updatePending"] = config.updatePending;
+    json["ledBrightness"] = config.ledBrightness;
+    json["batteryType"] = config.batteryType;
+    json["buttonMode"] = config.buttonMode;
+    json["lockAction"] = config.lockAction;
+    if(config.nfcMode != 255)
+    {
+        json["nfcMode"] = config.nfcMode;
+        json["nfcPollingInterval"] = config.nfcPollingInterval;
+    }
+    if(config.theftDetection != 255)
+    {
+        json["theftDetection"] = config.theftDetection;
+    }
+}
+
 template<typename TEntry, typename TLockActionToString>
 void timeControlEntry(const TEntry& entry, JsonVariant json, TLockActionToString lockActionToString)
 {

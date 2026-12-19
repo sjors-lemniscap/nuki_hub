@@ -45,6 +45,7 @@ NukiWrapper::NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, 
     network->setConfigUpdateReceivedCallback(nukiInst->onConfigUpdateReceivedCallback);
     network->setKeypadCommandReceivedCallback(nukiInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiInst->onKeypadJsonCommandReceivedCallback);
+    network->setKeypadConfigReceivedCallback(nukiInst->onKeypadConfigReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiInst->onAuthCommandReceivedCallback);
 
@@ -442,10 +443,18 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock config based on timer or query");
         _nextConfigUpdateTs = ts + _intervalConfig * 1000;
         updateConfig();
+        if(hasKeypad())
+        {
+            updateKeypadConfig();
+        }
         if(_isDebugging)
         {
             //updateDebug();
         }
+    }
+    if(_hasPendingKeypadConfig)
+    {
+        applyKeypadConfig();
     }
     if(_waitAuthLogUpdateTs != 0 && ts > _waitAuthLogUpdateTs)
     {
@@ -780,6 +789,77 @@ void NukiWrapper::updateKeypadInfo()
     if(result == Nuki::CmdResult::Success)
     {
         _network->publishKeypadInfo(info);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateKeypadConfig()
+{
+    Nuki::Keypad2Config config;
+    Nuki::CmdResult result = _nukiLock.requestKeypad2Config(&config);
+    Log->print("Querying lock keypad settings: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadConfig(config);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onKeypadConfigReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingKeypadConfig = false;
+    strlcpy(nukiInst->_pendingKeypadConfig, value, sizeof(nukiInst->_pendingKeypadConfig));
+    nukiInst->_hasPendingKeypadConfig = true;
+}
+
+void NukiWrapper::applyKeypadConfig()
+{
+    char value[sizeof(_pendingKeypadConfig)];
+    strlcpy(value, _pendingKeypadConfig, sizeof(value));
+    _hasPendingKeypadConfig = false;
+
+    if(!_preferences->getBool(preference_keypad_control_enabled, false))
+    {
+        _network->publishKeypadConfigCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishKeypadConfigCommandResult("invalidJson");
+        return;
+    }
+
+    // The device takes all four settings at once: start from what it has now.
+    Nuki::Keypad2Config current;
+    if(_nukiLock.requestKeypad2Config(&current) != Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadConfigCommandResult("noKeypadConfig");
+        return;
+    }
+    Nuki::NewKeypad2Config wanted;
+    wanted.ledBrightness = json["ledBrightness"] | current.ledBrightness;
+    wanted.batteryType = json["batteryType"] | current.batteryType;
+    wanted.buttonMode = json["buttonMode"] | current.buttonMode;
+    wanted.lockAction = json["lockAction"] | current.lockAction;
+    if(wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4)
+    {
+        _network->publishKeypadConfigCommandResult("invalidValue");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.setKeypad2Config(wanted);
+    });
+    Log->print("Changing lock keypad settings: ");
+    NukiHelper::printCommandResult(result);
+    _network->publishKeypadConfigCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateKeypadConfig();
     }
     postponeBleWatchdog();
 }

@@ -58,6 +58,7 @@ void NukiNetworkOpener::initialize()
     _network->subscribe(_mqttPath, mqtt_topic_query_battery);
 
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_lock_log_rolling, "");
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_auth_action, "--");
@@ -89,6 +90,7 @@ void NukiNetworkOpener::initialize()
         _network->removeTopic(_mqttPath, mqtt_topic_battery_voltage);
         _network->removeTopic(_mqttPath, mqtt_topic_battery_keypad_critical);
         _network->removeTopic(_mqttPath, mqtt_topic_keypad_info_json);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_config_json);
     }
 
     if(!_preferences->getBool(preference_conf_info_enabled, true))
@@ -121,6 +123,7 @@ void NukiNetworkOpener::initialize()
 
         _network->subscribe(_mqttPath, mqtt_topic_query_keypad);
         _network->subscribe(_mqttPath, mqtt_topic_keypad_json_action);
+        _network->subscribe(_mqttPath, mqtt_topic_keypad_config_action);
     }
 
     if(_preferences->getBool(preference_timecontrol_control_enabled, false))
@@ -319,6 +322,21 @@ void NukiNetworkOpener::onMqttDataReceived(const char* topic, byte* payload, con
         }
 
         _nukiPublisher->publishString(mqtt_topic_config_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_keypadConfigReceivedCallback != NULL)
+        {
+            _keypadConfigReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_keypad_config_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_json_action))
@@ -803,6 +821,24 @@ void NukiNetworkOpener::publishKeypadInfo(const Nuki::AccessoryInfo& info)
     NukiJson::accessoryInfo(info, json.to<JsonObject>());
     serializeJson(json, _buffer, _bufferSize);
     _nukiPublisher->publishString(mqtt_topic_keypad_info_json, _buffer, true);
+}
+
+void NukiNetworkOpener::publishKeypadConfig(const Nuki::Keypad2Config& config)
+{
+    JsonDocument json;
+    NukiJson::keypad2Config(config, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_config_json, _buffer, true);
+}
+
+void NukiNetworkOpener::publishKeypadConfigCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_keypad_config_command_result, result, true);
+}
+
+void NukiNetworkOpener::setKeypadConfigReceivedCallback(void (*keypadConfigReceivedCallback)(const char*))
+{
+    _keypadConfigReceivedCallback = keypadConfigReceivedCallback;
 }
 
 void NukiNetworkOpener::publishBatteryReport(const NukiOpener::BatteryReport& batteryReport)
