@@ -47,6 +47,7 @@ NukiWrapper::NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, 
     network->setKeypadCommandReceivedCallback(nukiInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiInst->onKeypadJsonCommandReceivedCallback);
     network->setKeypadConfigReceivedCallback(nukiInst->onKeypadConfigReceivedCallback);
+    network->setDoorSensorConfigReceivedCallback(nukiInst->onDoorSensorConfigReceivedCallback);
     network->setFingerprintActionReceivedCallback(nukiInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiInst->onAuthCommandReceivedCallback);
@@ -449,6 +450,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         {
             updateKeypadConfig();
         }
+        if(hasDoorSensor())
+        {
+            updateDoorSensorConfig();
+        }
         if(_generalStatisticsSupported)
         {
             updateGeneralStatistics();
@@ -465,6 +470,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hasPendingKeypadConfig)
     {
         applyKeypadConfig();
+    }
+    if(_hasPendingDoorSensorConfig)
+    {
+        applyDoorSensorConfig();
     }
     if(_hasPendingFingerprintAction)
     {
@@ -1056,6 +1065,98 @@ void NukiWrapper::updateDailyStatistics(bool retrieved)
     {
         _network->publishDailyStatistics(days);
     }
+}
+
+void NukiWrapper::updateDoorSensorConfig()
+{
+    Nuki::DoorSensorConfig config;
+    Nuki::CmdResult result = _nukiLock.requestDoorSensorConfig(&config);
+    Log->print("Querying lock door sensor settings: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishDoorSensorConfig(config);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onDoorSensorConfigReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingDoorSensorConfig = false;
+    strlcpy(nukiInst->_pendingDoorSensorConfig, value, sizeof(nukiInst->_pendingDoorSensorConfig));
+    nukiInst->_hasPendingDoorSensorConfig = true;
+}
+
+void NukiWrapper::applyDoorSensorConfig()
+{
+    char value[sizeof(_pendingDoorSensorConfig)];
+    strlcpy(value, _pendingDoorSensorConfig, sizeof(value));
+    _hasPendingDoorSensorConfig = false;
+
+    // Allowed once any of the lock's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicLockConfigaclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        _network->publishDoorSensorConfigCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishDoorSensorConfigCommandResult("invalidJson");
+        return;
+    }
+
+    // The lock takes the settings together: start from what it has now.
+    Nuki::DoorSensorConfig config;
+    if(_nukiLock.requestDoorSensorConfig(&config) != Nuki::CmdResult::Success)
+    {
+        _network->publishDoorSensorConfigCommandResult("noDoorSensorConfig");
+        return;
+    }
+    bool invalid = false;
+    auto setting = [&](const char* key, uint8_t now, int max) -> uint8_t
+    {
+        JsonVariant v = json[key];
+        if(v.isNull())
+        {
+            return now;
+        }
+        int n = v.is<const char*>() ? atoi(v.as<const char*>()) : (v.is<int>() ? v.as<int>() : -1);
+        if(n < 0 || n > max || (v.is<const char*>() && !isdigit((unsigned char)v.as<const char*>()[0])))
+        {
+            invalid = true;
+            return now;
+        }
+        return (uint8_t)n;
+    };
+    config.enabled = setting("enabled", config.enabled, 1);
+    config.doorAjarTimeout = setting("doorAjarTimeout", config.doorAjarTimeout, 255);
+    config.doorAjarLoggingEnabled = setting("doorAjarLoggingEnabled", config.doorAjarLoggingEnabled, 1);
+    config.doorStatusMismatchLoggingEnabled = setting("doorStatusMismatchLoggingEnabled", config.doorStatusMismatchLoggingEnabled, 1);
+    if(invalid)
+    {
+        _network->publishDoorSensorConfigCommandResult("invalidValue");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.setDoorSensorConfig(config);
+    });
+    Log->print("Changing lock door sensor settings: ");
+    NukiHelper::printCommandResult(result);
+    _network->publishDoorSensorConfigCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateDoorSensorConfig();
+    }
+    postponeBleWatchdog();
 }
 
 void NukiWrapper::updateConfig()

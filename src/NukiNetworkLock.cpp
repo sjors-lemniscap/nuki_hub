@@ -73,6 +73,8 @@ void NukiNetworkLock::initialize()
     _network->initTopic(_mqttPath, mqtt_topic_auth_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_door_sensor_config_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_door_sensor_config_action);
     _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_fingerprint_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_lock_log_rolling, "");
@@ -418,6 +420,21 @@ void NukiNetworkLock::onMqttDataReceived(const char* topic, byte* payload, const
         }
 
         _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_door_sensor_config_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_doorSensorConfigReceivedCallback != NULL)
+        {
+            _doorSensorConfigReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_door_sensor_config_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -1018,6 +1035,27 @@ void NukiNetworkLock::publishLogEvent(const NukiLock::LogEntry& log)
     default:
         return;
     }
+}
+
+void NukiNetworkLock::publishDoorSensorConfig(const Nuki::DoorSensorConfig& config)
+{
+    JsonDocument json;
+    json["enabled"] = config.enabled;
+    json["doorAjarTimeout"] = config.doorAjarTimeout;
+    json["doorAjarLoggingEnabled"] = config.doorAjarLoggingEnabled;
+    json["doorStatusMismatchLoggingEnabled"] = config.doorStatusMismatchLoggingEnabled;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_door_sensor_config_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishDoorSensorConfigCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_door_sensor_config_command_result, result, true);
+}
+
+void NukiNetworkLock::setDoorSensorConfigReceivedCallback(void (*doorSensorConfigReceivedCallback)(const char*))
+{
+    _doorSensorConfigReceivedCallback = doorSensorConfigReceivedCallback;
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

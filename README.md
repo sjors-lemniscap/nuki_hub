@@ -590,6 +590,11 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - [lock/opener/]battery/basicJson: The current battery state (critical, charging, level and keypad critical) of the Nuki Lock/Opener as JSON data.
 - [lock/opener/]battery/advancedJson: : The current battery state (critical, batteryDrain, batteryVoltage, lockAction, startVoltage, lowestVoltage, lockDistance, startTemperature, maxTurnCurrent and batteryResistance) of the Nuki Lock/Opener as JSON data.
 
+### Door sensor
+
+- lock/doorSensor/configJson: The settings of the door sensor paired to the lock as JSON: enabled, doorAjarTimeout, doorAjarLoggingEnabled and doorStatusMismatchLoggingEnabled. Refreshed together with the device configuration.
+- lock/doorSensor/configAction: Set to a JSON object with any of those four to change them, e.g. `{ "doorAjarTimeout": 30 }`. Allowed once at least one basic lock setting is enabled under "Nuki Lock Config Control". The result (success, failed, invalidJson, invalidValue, noDoorSensorConfig or accessDenied) is published to doorSensor/configCommandResult.
+
 ### Statistics
 
 - lock/statistics/generalJson: The lock's lifetime counters as JSON: firstCalibration, calibrationCount, lockActionCount, unlatchCount, lastReboot, lastCharge, initialBatteryVoltage (V), actionsDuringBatteryCycle and unexpectedReboots. Refreshed together with the device configuration. Locks that refuse the request are not asked again until Nuki Hub restarts.

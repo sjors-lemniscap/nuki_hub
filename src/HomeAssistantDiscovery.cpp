@@ -739,6 +739,10 @@ static const HassEntity deviceEntities[] =
 
 static const HassEntity doorSensorEntity[] =
 {
+    {"switch", "door_sensor_enabled", "Door sensor enabled", mqtt_topic_door_sensor_config_json, "", "", "config", mqtt_topic_door_sensor_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"pl_on", "{ \"enabled\": 1 }"}, {"pl_off", "{ \"enabled\": 0 }"}, {"val_tpl", "{{value_json.enabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"number", "door_ajar_timeout", "Door ajar timeout", mqtt_topic_door_sensor_config_json, "", "", "config", mqtt_topic_door_sensor_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:door-open"}, {"cmd_tpl", "{ \"doorAjarTimeout\": {{ value }} }"}, {"val_tpl", "{{value_json.doorAjarTimeout}}"}, {"min", "0"}, {"max", "255"}}},
+    {"switch", "door_ajar_logging", "Door ajar logging", mqtt_topic_door_sensor_config_json, "", "", "config", mqtt_topic_door_sensor_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_on", "{ \"doorAjarLoggingEnabled\": 1 }"}, {"pl_off", "{ \"doorAjarLoggingEnabled\": 0 }"}, {"val_tpl", "{{value_json.doorAjarLoggingEnabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"switch", "door_status_mismatch_logging", "Door status mismatch logging", mqtt_topic_door_sensor_config_json, "", "", "config", mqtt_topic_door_sensor_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_on", "{ \"doorStatusMismatchLoggingEnabled\": 1 }"}, {"pl_off", "{ \"doorStatusMismatchLoggingEnabled\": 0 }"}, {"val_tpl", "{{value_json.doorStatusMismatchLoggingEnabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"binary_sensor", "door_sensor", "Door sensor", mqtt_topic_lock_door_sensor_state, "door", "", "", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "doorOpened"}, {"pl_off", "doorClosed"}, {"pl_not_avail", "unavailable"}}},
     {"binary_sensor", "door_sensor_battery", "Door sensor battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.doorSensorCritical}}"}}},
 };
@@ -946,6 +950,10 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
     {
         removeHASSConfigTopic((char*)"binary_sensor", (char*)"door_sensor", uidString);
         removeHASSConfigTopic((char*)"binary_sensor", (char*)"door_sensor_battery", uidString);
+        removeHASSConfigTopic((char*)"switch", (char*)"door_sensor_enabled", uidString);
+        removeHASSConfigTopic((char*)"number", (char*)"door_ajar_timeout", uidString);
+        removeHASSConfigTopic((char*)"switch", (char*)"door_ajar_logging", uidString);
+        removeHASSConfigTopic((char*)"switch", (char*)"door_status_mismatch_logging", uidString);
     }
     if(publishAuthData)
     {
