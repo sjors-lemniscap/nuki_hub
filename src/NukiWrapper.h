@@ -131,6 +131,7 @@ private:
 
     bool updateKeyTurnerState();
     void updateBatteryState();
+    void updateKeypadInfo();
     void updateConfig();
     void updateDebug();
     void updateAuthData(bool retrieved);

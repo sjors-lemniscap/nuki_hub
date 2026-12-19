@@ -88,6 +88,7 @@ void NukiNetworkOpener::initialize()
         _network->removeTopic(_mqttPath, mqtt_topic_battery_charging);
         _network->removeTopic(_mqttPath, mqtt_topic_battery_voltage);
         _network->removeTopic(_mqttPath, mqtt_topic_battery_keypad_critical);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_info_json);
     }
 
     if(!_preferences->getBool(preference_conf_info_enabled, true))
@@ -794,6 +795,14 @@ void NukiNetworkOpener::publishCommandResult(const char *resultStr)
 void NukiNetworkOpener::publishLockstateCommandResult(const char *resultStr)
 {
     _nukiPublisher->publishString(mqtt_topic_query_lockstate_command_result, resultStr, true);
+}
+
+void NukiNetworkOpener::publishKeypadInfo(const Nuki::AccessoryInfo& info)
+{
+    JsonDocument json;
+    NukiJson::accessoryInfo(info, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_info_json, _buffer, true);
 }
 
 void NukiNetworkOpener::publishBatteryReport(const NukiOpener::BatteryReport& batteryReport)

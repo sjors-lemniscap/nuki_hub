@@ -55,6 +55,25 @@ void keypadEntry(const TEntry& entry, JsonVariant json, bool includeCode)
     json["allowedUntilTime"] = tod;
 }
 
+// What the lock or opener last heard from its Keypad 2. The voltage arrives in millivolts.
+template<typename TInfo>
+void accessoryInfo(const TInfo& info, JsonVariant json)
+{
+    char dt[20];
+    char version[16];
+
+    json["nukiId"] = info.accessoryNukiId;
+    json["type"] = info.accessoryType;
+    snprintf(version, sizeof(version), "%d.%d.%d", info.firmwareVersion[0], info.firmwareVersion[1], info.firmwareVersion[2]);
+    json["firmwareVersion"] = version;
+    snprintf(version, sizeof(version), "%d.%d", info.hardwareRevision[0], info.hardwareRevision[1]);
+    json["hardwareRevision"] = version;
+    json["batteryVoltage"] = (float)info.mostRecentBatteryVoltage / 1000.0;
+    json["temperature"] = (int8_t)info.mostRecentTemperature;
+    dateTime(dt, info.dateYear, info.dateMonth, info.dateDay, info.dateHour, info.dateMinute, info.dateSecond);
+    json["lastUpdate"] = dt;
+}
+
 template<typename TEntry, typename TLockActionToString>
 void timeControlEntry(const TEntry& entry, JsonVariant json, TLockActionToString lockActionToString)
 {

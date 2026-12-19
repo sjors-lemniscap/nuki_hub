@@ -592,6 +592,8 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 
 ### Keypad
 
+- [lock/opener/]keypad/infoJson: What the lock or opener last heard from a Keypad 2, as JSON: nukiId, type, firmwareVersion, hardwareRevision, batteryVoltage (V), temperature and lastUpdate. Refreshed together with the battery report. Not published for a Keypad 1 (the device refuses the request).
+
 - See the "[Keypad control](#keypad-control-optional)" section of this README.
 
 ### Time Control

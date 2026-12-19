@@ -36,6 +36,7 @@ public:
     void publishCommandResult(const char* resultStr);
     void publishLockstateCommandResult(const char* resultStr);
     void publishBatteryReport(const NukiLock::BatteryReport& batteryReport);
+    void publishKeypadInfo(const Nuki::AccessoryInfo& info);
     void publishConfig(const NukiLock::Config& config);
     void publishAdvancedConfig(const NukiLock::AdvancedConfig& config);
     void publishRssi(const int& rssi);

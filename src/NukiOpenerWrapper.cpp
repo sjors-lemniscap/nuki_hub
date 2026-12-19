@@ -334,6 +334,10 @@ void NukiOpenerWrapper::checkQueries(const int64_t& ts, const uint8_t& queryComm
     {
         _nextBatteryReportTs = ts + _intervalBattery * 1000;
         updateBatteryState();
+        if(hasKeypad())
+        {
+            updateKeypadInfo();
+        }
     }
     if(_nextConfigUpdateTs == 0 || ts > _nextConfigUpdateTs || (queryCommands & QUERY_COMMAND_CONFIG) > 0)
     {
@@ -730,6 +734,21 @@ void NukiOpenerWrapper::updateBatteryState()
     }
     postponeBleWatchdog();
     Log->println("Done querying opener battery state");
+}
+
+void NukiOpenerWrapper::updateKeypadInfo()
+{
+    // One attempt, no retries: a device without a Keypad 2 refuses this every time.
+    Nuki::AccessoryInfo info;
+    Nuki::CmdResult result = _nukiOpener.requestAccessoryInfo((uint8_t)Nuki::AccessoryType::Keypad2, &info);
+    Log->print("Querying opener keypad info: ");
+    NukiOpenerHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadInfo(info);
+    }
+    postponeBleWatchdog();
 }
 
 void NukiOpenerWrapper::updateConfig()

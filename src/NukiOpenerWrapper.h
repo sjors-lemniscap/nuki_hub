@@ -121,6 +121,7 @@ private:
 
     bool updateKeyTurnerState();
     void updateBatteryState();
+    void updateKeypadInfo();
     void updateConfig();
     void updateAuthData(bool retrieved);
     bool retrieveMissingLogEntries(std::list<NukiOpener::LogEntry>& log);

@@ -432,6 +432,10 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock battery state based on timer or query");
         _nextBatteryReportTs = ts + _intervalBattery * 1000;
         updateBatteryState();
+        if(hasKeypad())
+        {
+            updateKeypadInfo();
+        }
     }
     if(_nextConfigUpdateTs == 0 || ts > _nextConfigUpdateTs || (queryCommands & QUERY_COMMAND_CONFIG) > 0)
     {
@@ -763,6 +767,21 @@ void NukiWrapper::updateBatteryState()
     }
     postponeBleWatchdog();
     Log->println("Done querying lock battery state");
+}
+
+void NukiWrapper::updateKeypadInfo()
+{
+    // One attempt, no retries: a device without a Keypad 2 refuses this every time.
+    Nuki::AccessoryInfo info;
+    Nuki::CmdResult result = _nukiLock.requestAccessoryInfo((uint8_t)Nuki::AccessoryType::Keypad2, &info);
+    Log->print("Querying lock keypad info: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadInfo(info);
+    }
+    postponeBleWatchdog();
 }
 
 void NukiWrapper::updateConfig()
