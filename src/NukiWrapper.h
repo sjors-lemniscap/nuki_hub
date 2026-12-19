@@ -113,6 +113,7 @@ private:
     static void onKeypadCommandReceivedCallback(const char* command, const uint& id, const String& name, const String& code, const int& enabled);
     static void onKeypadJsonCommandReceivedCallback(const char* value);
     static void onKeypadConfigReceivedCallback(const char* value);
+    static void onDoorSensorConfigReceivedCallback(const char* value);
     static void onFingerprintActionReceivedCallback(const char* value);
     static void onTimeControlCommandReceivedCallback(const char* value);
     static void onAuthCommandReceivedCallback(const char* value);
@@ -137,6 +138,8 @@ private:
     void updateBatteryState();
     void updateKeypadInfo();
     void updateGeneralStatistics();
+    void updateDoorSensorConfig();
+    void applyDoorSensorConfig();
     void updateDailyStatistics(bool retrieved);
     void updateKeypadConfig();
     void applyKeypadConfig();
@@ -214,6 +217,8 @@ private:
     // A keypad settings change waiting for the device task: the text, and the flag set after it.
     char _pendingKeypadConfig[160] = {0};
     std::atomic_bool _hasPendingKeypadConfig{false};
+    char _pendingDoorSensorConfig[160] = {0};
+    std::atomic_bool _hasPendingDoorSensorConfig{false};
     char _pendingFingerprintAction[200] = {0};
     std::atomic_bool _hasPendingFingerprintAction{false};
     bool _forceId = false;

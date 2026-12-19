@@ -72,6 +72,9 @@
 #define mqtt_topic_battery_basic_json (char*)"/battery/basicJson"
 #define mqtt_topic_battery_advanced_json (char*)"/battery/advancedJson"
 
+#define mqtt_topic_door_sensor_config_json (char*)"/doorSensor/configJson"
+#define mqtt_topic_door_sensor_config_action (char*)"/doorSensor/configAction"
+#define mqtt_topic_door_sensor_config_command_result (char*)"/doorSensor/configCommandResult"
 #define mqtt_topic_statistics_general_json (char*)"/statistics/generalJson"
 #define mqtt_topic_statistics_daily_json (char*)"/statistics/dailyJson"
 
@@ -155,7 +158,7 @@ private:
         mqtt_topic_query_config, mqtt_topic_query_lockstate, mqtt_topic_connection_hold, mqtt_topic_query_keypad, mqtt_topic_query_battery, mqtt_topic_query_lockstate_command_result,
         mqtt_topic_battery_level, mqtt_topic_battery_critical, mqtt_topic_battery_charging, mqtt_topic_battery_voltage, mqtt_topic_battery_drain,
         mqtt_topic_battery_max_turn_current, mqtt_topic_battery_lock_distance, mqtt_topic_battery_keypad_critical, mqtt_topic_battery_doorsensor_critical,
-        mqtt_topic_battery_basic_json,mqtt_topic_battery_advanced_json, mqtt_topic_statistics_general_json, mqtt_topic_statistics_daily_json, mqtt_topic_keypad, mqtt_topic_keypad_codes, mqtt_topic_keypad_command_action,
+        mqtt_topic_battery_basic_json,mqtt_topic_battery_advanced_json, mqtt_topic_door_sensor_config_json, mqtt_topic_door_sensor_config_action, mqtt_topic_door_sensor_config_command_result, mqtt_topic_statistics_general_json, mqtt_topic_statistics_daily_json, mqtt_topic_keypad, mqtt_topic_keypad_codes, mqtt_topic_keypad_command_action,
         mqtt_topic_keypad_command_id, mqtt_topic_keypad_command_name, mqtt_topic_keypad_command_code, mqtt_topic_keypad_command_enabled, mqtt_topic_keypad_command_result,
         mqtt_topic_keypad_json, mqtt_topic_keypad_json_action, mqtt_topic_keypad_json_command_result, mqtt_topic_keypad_info_json, mqtt_topic_keypad_last_error_json, mqtt_topic_keypad_last_theft_detection, mqtt_topic_info_last_firmware_update_json, mqtt_topic_keypad_config_json, mqtt_topic_keypad_config_action, mqtt_topic_keypad_config_command_result, mqtt_topic_keypad_fingerprints_json, mqtt_topic_keypad_fingerprint_action, mqtt_topic_keypad_fingerprint_command_result, mqtt_topic_timecontrol, mqtt_topic_timecontrol_entries,
         mqtt_topic_timecontrol_json, mqtt_topic_timecontrol_action, mqtt_topic_timecontrol_command_result, mqtt_topic_auth, mqtt_topic_auth_entries,
