@@ -835,6 +835,12 @@ void NukiNetworkLock::publishAuthorizationInfo(const std::list<NukiLock::LogEntr
             NukiLock::triggerToString((NukiLock::Trigger)log.data[1], str);
             entry["trigger"] = str;
 
+            // Bit 2 of the entry's flags: done by tapping a phone on a Keypad 2 NFC.
+            if(log.data[2] & 0x04)
+            {
+                entry["nfc"] = true;
+            }
+
             memset(str, 0, sizeof(str));
             NukiLock::completionStatusToString((NukiLock::CompletionStatus)log.data[3], str);
 

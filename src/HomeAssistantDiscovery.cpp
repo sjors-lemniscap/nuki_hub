@@ -594,6 +594,8 @@ void HomeAssistantDiscovery::disableHASS()
 static const char* const lockFobOptions[] = {"No Action", "Unlock", "Lock", "Lock n Go", "Intelligent", nullptr};
 static const char* const openerFobOptions[] = {"No Action", "Toggle RTO", "Activate RTO", "Deactivate RTO", "Open", "Ring", nullptr};
 static const char* const advertisingModeOptions[] = {"Automatic", "Normal", "Slow", "Slowest", nullptr};
+// The NFC modes of a Keypad 2 NFC, in the order of their values in keypad/configJson (0, 1, 2).
+static const char* const keypadNfcModeOptions[] = {"Off", "Aliro", "Nuki app", nullptr};
 static const char* const timezoneOptions[] = {"Africa/Cairo", "Africa/Lagos", "Africa/Maputo", "Africa/Nairobi", "America/Anchorage", "America/Argentina/Buenos_Aires", "America/Chicago", "America/Denver", "America/Halifax", "America/Los_Angeles", "America/Manaus", "America/Mexico_City", "America/New_York", "America/Phoenix", "America/Regina", "America/Santiago", "America/Sao_Paulo", "America/St_Johns", "Asia/Bangkok", "Asia/Dubai", "Asia/Hong_Kong", "Asia/Jerusalem", "Asia/Karachi", "Asia/Kathmandu", "Asia/Kolkata", "Asia/Riyadh", "Asia/Seoul", "Asia/Shanghai", "Asia/Tehran", "Asia/Tokyo", "Asia/Yangon", "Australia/Adelaide", "Australia/Brisbane", "Australia/Darwin", "Australia/Hobart", "Australia/Perth", "Australia/Sydney", "Europe/Berlin", "Europe/Helsinki", "Europe/Istanbul", "Europe/London", "Europe/Moscow", "Pacific/Auckland", "Pacific/Guam", "Pacific/Honolulu", "Pacific/Pago_Pago", "None", nullptr};
 static const char* const lockButtonOptions[] = {"No Action", "Intelligent", "Unlock", "Lock", "Unlatch", "Lock n Go", "Show Status", nullptr};
 static const char* const openerButtonOptions[] = {"No Action", "Toggle RTO", "Activate RTO", "Deactivate RTO", "Toggle CM", "Activate CM", "Deactivate CM", "Open", nullptr};
@@ -771,6 +773,7 @@ static const HassEntity keypadEntities[] =
     {"number", "keypad_button_mode", "Keypad button mode", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:gesture-tap-button"}, {"cmd_tpl", "{ \"buttonMode\": {{ value }} }"}, {"val_tpl", "{{value_json.buttonMode}}"}, {"min", "0"}, {"max", "1"}}},
     {"number", "keypad_lock_action", "Keypad lock action", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:lock-open-variant"}, {"cmd_tpl", "{ \"lockAction\": {{ value }} }"}, {"val_tpl", "{{value_json.lockAction}}"}, {"min", "0"}, {"max", "4"}}},
     {"switch", "keypad_theft_detection", "Keypad theft detection", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:shield-lock"}, {"pl_on", "{ \"theftDetection\": 1 }"}, {"pl_off", "{ \"theftDetection\": 0 }"}, {"val_tpl", "{{value_json.theftDetection | default('')}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"select", "keypad_nfc_mode", "Keypad NFC mode", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:nfc"}, {"val_tpl", "{{ ['Off', 'Aliro', 'Nuki app'][value_json.nfcMode] if value_json.nfcMode is defined and value_json.nfcMode < 3 else 'Off' }}"}, {"cmd_tpl", "{ \"nfcMode\": {{ ['Off', 'Aliro', 'Nuki app'].index(value) }} }"}}, keypadNfcModeOptions},
     {"binary_sensor", "keypad_update_pending", "Keypad settings update pending", mqtt_topic_keypad_config_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.updatePending}}"}}},
     {"sensor", "keypad_last_theft_detection", "Keypad last theft detection", mqtt_topic_keypad_last_theft_detection, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:shield-alert"}}},
     {"sensor", "keypad_last_error", "Keypad last error", mqtt_topic_keypad_last_error_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:alert-circle"}, {"val_tpl", "{{value_json.time}} (source {{value_json.errorSource}})"}}},
@@ -997,6 +1000,7 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
         removeHASSConfigTopic((char*)"number", (char*)"keypad_button_mode", uidString);
         removeHASSConfigTopic((char*)"number", (char*)"keypad_lock_action", uidString);
         removeHASSConfigTopic((char*)"switch", (char*)"keypad_theft_detection", uidString);
+        removeHASSConfigTopic((char*)"select", (char*)"keypad_nfc_mode", uidString);
         removeHASSConfigTopic((char*)"binary_sensor", (char*)"keypad_update_pending", uidString);
     }
 }

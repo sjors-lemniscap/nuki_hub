@@ -856,7 +856,7 @@ void NukiOpenerWrapper::applyKeypadConfig()
     uint8_t nfcMode = setting("nfcMode", current.nfcMode);
     uint8_t nfcPollingInterval = setting("nfcPollingInterval", current.nfcPollingInterval);
     uint8_t theftDetection = setting("theftDetection", current.theftDetection);
-    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && theftDetection > 1))
+    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && (theftDetection > 1 || (nfcMode > 2 && nfcMode != 255))))
     {
         _network->publishKeypadConfigCommandResult("invalidValue");
         return;
